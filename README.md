@@ -53,10 +53,24 @@ DSH（DeepSeek Harness）的 MiniMax 余额桌宠：一个 Agent 工具 + 一个
 
 ## 📦 安装
 
-1. 在插件管理里以本地目录方式安装本仓库
-2. 在 DSH 凭据中保存 MiniMax 按量付费 API Key（默认名 `MINIMAX_CN_API_KEY`）
-3. 重启或刷新页面，桌宠出现在界面角落
+**方式一：下载 Release（推荐）**
 
+1. 到 [Releases](https://github.com/MatsuriAzuma/MiniMax-Balance-Octo/releases) 下载 `MiniMax-Balance-Octo-v0.10.0.zip`
+2. 解压，得到一个 `MiniMax-Balance-Octo/` 文件夹（里面有 `package.json`）
+3. 在 DSH 插件管理里选择「安装本地目录」，指向这个文件夹
+4. 在 DSH 凭据中保存 MiniMax 按量付费 API Key（默认名 `MINIMAX_CN_API_KEY`）
+5. 重启 DSH 或刷新页面，桌宠出现在界面角落
+
+**方式二：从源码安装**
+
+```bash
+git clone https://github.com/MatsuriAzuma/MiniMax-Balance-Octo.git
+```
+
+然后在插件管理里安装该目录，后续步骤同上。
+
+> Release 包已包含形象与音效，解压即可用；从源码 clone 也一样完整。
+>
 > Key 只在 Host 侧用于请求余额接口，不会进入浏览器，也不会写入插件配置。
 
 ## ⚙️ 配置
