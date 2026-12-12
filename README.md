@@ -244,3 +244,8 @@ git clone https://github.com/MatsuriAzuma/MiniMax-Balance-Octo.git
 
 素材可用于非商业用途，再分发或修改时须**署名并以相同协议共享**；商用需另行获得许可。替换为自己的素材同样允许。
 
+## 🔗 参考插件
+
+- **余额小鲸鱼**（`dsh-whale-widget`）——DSH 右下角的 DeepSeek 余额小鲸鱼挂件，作者 MeteorNOX。本项目在桌宠形态、气泡交互与余额展示方式上参考了它；代码与素材均为独立实现，未复用其代码。
+  - 仓库：https://github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget
+  - npm：https://www.npmjs.com/package/dsh-whale-widget
