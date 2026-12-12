@@ -1,0 +1,37 @@
+{
+  "name": "@local/minimax-balance-octo",
+  "version": "0.10.0",
+  "private": true,
+  "type": "module",
+  "description": "余额章鱼啵啵：MiniMax 余额桌宠，捏一下就知道还剩多少钱。",
+  "exports": {
+    ".": "./src/index.js",
+    "./client": "./src/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "src",
+    "assets",
+    "locale/*.json",
+    "cordis.patch.yml",
+    "icon.svg",
+    "README.md",
+    "docs",
+    "LICENSE",
+    "NOTICE.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout"
+      ]
+    }
+  },
+  "license": "SEE LICENSE IN NOTICE.md"
+}

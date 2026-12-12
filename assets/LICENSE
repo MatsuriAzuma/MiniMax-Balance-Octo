@@ -1,0 +1,25 @@
+素材授权 / License for assets
+
+适用范围：本目录（`assets/`）下的全部图片与音频文件。
+
+协议：CC BY-NC-SA 4.0
+
+- 协议全文：https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+- 中文摘要：https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans
+
+协议要求：
+
+- **署名**：注明作者与来源，并附协议链接
+- **非商业**：不得用于商业目的
+- **相同方式共享**：修改后的素材须以同一协议发布
+
+署名信息：
+
+- 形象设定：bilibili @ZipZipPipe
+- 形象底图：bilibili @Y悠嗖O
+- 形象生成：AI 生成（基于上述设定与底图）
+- 音效生成：由项目作者通过 AI 生成
+
+权利归属与下架：角色设定与底图的权利归原作者所有；原作者或权利方提出异议时，移除相关素材。本协议仅覆盖作者可授权的部分，不构成对第三方权利的再授权。
+
+代码部分使用 MIT，见仓库根目录 LICENSE。

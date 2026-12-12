@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "余额章鱼啵啵",
+    "description": "余额章鱼啵啵：MiniMax 余额桌宠。在对话里查询按量付费钱包余额（可用、现金、代金券、授信、欠费），界面上用思考泡显示当前余额与今日消耗，每轮对话结束还会报一次本轮花费。数据来自 /account/query_balance，复用 DSH 里已存的 MiniMax API Key，请求只走 Host。"
+  }
+}

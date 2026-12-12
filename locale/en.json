@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Balance Pet",
+    "description": "A MiniMax wallet balance pet: it answers pay-as-you-go balance questions in chat and shows the balance and today's spend in a thought bubble in the corner, reporting each finished turn's cost. Data comes from /account/query_balance using the MiniMax API key already stored in DSH; requests run on the Host."
+  }
+}

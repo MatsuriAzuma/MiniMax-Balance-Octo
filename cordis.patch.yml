@@ -1,0 +1,8 @@
+- insert:
+    - id: minimax-balance-octo
+      name: '@local/minimax-balance-octo'
+      config:
+        credential: MINIMAX_CN_API_KEY
+        region: auto
+        cacheSeconds: 60
+        alertBelow: 10
