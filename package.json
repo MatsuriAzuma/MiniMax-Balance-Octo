@@ -1,6 +1,6 @@
 {
   "name": "@local/minimax-balance-octo",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "private": true,
   "type": "module",
   "description": "余额章鱼啵啵：MiniMax 余额桌宠，捏一下就知道还剩多少钱。",

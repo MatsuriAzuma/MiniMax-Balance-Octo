@@ -4,16 +4,16 @@
 
 | 内容 | 位置 | 条款 | 可商用 |
 |---|---|---|---|
-| 代码与文档 | `src/`、`*.yml`、`*.json`、`*.md` | [MIT](./LICENSE) | 是 |
-| 形象与音效 | `assets/` | [CC BY-NC-SA 4.0](./assets/LICENSE) | 否 |
+| 代码与文档 | `src/`、`*.yml`、`*.json`、`*.md` | [MIT](https://github.com/MatsuriAzuma/MiniMax-Balance-Octo/blob/main/LICENSE) | 是 |
+| 形象与音效 | `assets/` | [CC BY-NC-SA 4.0](https://github.com/MatsuriAzuma/MiniMax-Balance-Octo/blob/main/assets/LICENSE) | 否 |
 
 ## 一、代码
 
-MIT 许可：可自由使用、修改、再分发与商用，保留版权声明与许可声明即可。全文见 [LICENSE](./LICENSE)。
+MIT 许可：可自由使用、修改、再分发与商用，保留版权声明与许可声明即可。全文见 [LICENSE](https://github.com/MatsuriAzuma/MiniMax-Balance-Octo/blob/main/LICENSE)。
 
 ## 二、素材（`assets/`）
 
-`assets/` 下的图片与音效以 **CC BY-NC-SA 4.0** 提供：再分发需注明作者并附协议链接，不得用于商业目的，修改后须以相同协议发布。完整条款见 [assets/LICENSE](./assets/LICENSE)。
+`assets/` 下的图片与音效以 **CC BY-NC-SA 4.0** 提供：再分发需注明作者并附协议链接，不得用于商业目的，修改后须以相同协议发布。完整条款见 [assets/LICENSE](https://github.com/MatsuriAzuma/MiniMax-Balance-Octo/blob/main/assets/LICENSE)。
 
 ## 三、署名
 
@@ -30,7 +30,7 @@ MIT 许可：可自由使用、修改、再分发与商用，保留版权声明�
 
 ## 五、权利与下架
 
-联系渠道：本仓库的 GitHub Issues（https://github.com/MatsuriAzuma/MiniMax-Balance-Octo/issues）。
+联系渠道：本仓库的 GitHub Issues（[提交 Issue](https://github.com/MatsuriAzuma/MiniMax-Balance-Octo/issues)）。
 
 不保证及时回复；一段时间没有回应可以多次发送或补充信息。请附上涉及的具体文件、你的权利依据与期望的处理方式。核实后将移除相关素材或内容。
 

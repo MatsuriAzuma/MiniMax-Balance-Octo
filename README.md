@@ -49,13 +49,29 @@ DSH（DeepSeek Harness）的 MiniMax 余额桌宠：一个 Agent 工具 + 一个
 <td align="center">🛠️ Agent 工具</td>
 <td align="center">对话中可直接调用 <code>minimax_balance</code></td>
 </tr>
+<tr>
+<td align="center">🖱️ 右键菜单</td>
+<td align="center">右键桌宠开关设置面板，可在「交互」里关闭</td>
+</tr>
+<tr>
+<td align="center">🎡 滚轮调节</td>
+<td align="center">在桌宠上滚动直接改大小，可在「交互」里关闭</td>
+</tr>
+<tr>
+<td align="center">🚀 拖动惯性</td>
+<td align="center">甩出去会滑行一段再停下，可在「交互」里关闭</td>
+</tr>
+<tr>
+<td align="center">🎨 皮肤包</td>
+<td align="center">往 <code>assets/packs/&lt;名字&gt;/</code> 放四帧 PNG，设置里切换</td>
+</tr>
 </table>
 
 ## 📦 安装
 
 **方式一：下载 Release（推荐）**
 
-1. 到 [Releases](https://github.com/MatsuriAzuma/MiniMax-Balance-Octo/releases) 下载 `MiniMax-Balance-Octo-v0.10.0.zip`
+1. 到 [Releases](https://github.com/MatsuriAzuma/MiniMax-Balance-Octo/releases) 下载 `MiniMax-Balance-Octo-v0.11.0.zip`
 2. 解压，得到一个 `MiniMax-Balance-Octo/` 文件夹（里面有 `package.json`）
 3. 在 DSH 插件管理里选择「安装本地目录」，指向这个文件夹
 4. 在 DSH 凭据中保存 MiniMax 按量付费 API Key（默认名 `MINIMAX_CN_API_KEY`）
@@ -142,6 +158,26 @@ git clone https://github.com/MatsuriAzuma/MiniMax-Balance-Octo.git
 <td align="center">点击音效</td>
 <td align="center">开</td>
 <td align="center">按下/松开双音效总开关</td>
+</tr>
+<tr>
+<td align="center">右键打开菜单</td>
+<td align="center">开</td>
+<td align="center">右键桌宠弹出设置面板</td>
+</tr>
+<tr>
+<td align="center">滚轮调大小</td>
+<td align="center">开</td>
+<td align="center">在桌宠上滚动改尺寸</td>
+</tr>
+<tr>
+<td align="center">拖动惯性</td>
+<td align="center">开</td>
+<td align="center">松手后带阻尼滑行一段</td>
+</tr>
+<tr>
+<td align="center">皮肤</td>
+<td align="center">内置</td>
+<td align="center">从 <code>assets/packs/</code> 里发现的皮肤包</td>
 </tr>
 </table>
 

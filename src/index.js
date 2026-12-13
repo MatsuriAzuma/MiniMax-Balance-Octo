@@ -39,6 +39,7 @@ const TIMEOUT_MS = 8000
 const STATE_PATH = '/minimax-balance/state'
 const ART_DIR = fileURLToPath(new URL('../assets/art/', import.meta.url))
 const SFX_DIR = fileURLToPath(new URL('../assets/sfx/', import.meta.url))
+const PACKS_DIR = fileURLToPath(new URL('../packs/', new URL('./assets/art/', import.meta.url)))
 const SESSIONS_ROOT = join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'sessions')
 
 /** 本地日期键，跨天时今日用量自然归零。 */
@@ -406,19 +407,54 @@ export function apply(ctx, config) {
 
   ctx.inject(['webServer'], (scope) => {
     scope.effect(() => scope.webServer.register({
+      kind: 'exact',
+      path: '/minimax-balance/packs',
+      async handler(req, res) {
+        res.setHeader('Content-Type', 'application/json; charset=utf-8')
+        res.setHeader('Cache-Control', 'no-store')
+        const packs = ['default']
+        try {
+          for (const entry of readdirSync(PACKS_DIR, { withFileTypes: true })) {
+            if (!entry.isDirectory()) continue
+            if (!/^[A-Za-z0-9._-]{1,40}$/.test(entry.name)) continue
+            let full = true
+            for (const index of [1, 2, 3, 4]) {
+              try {
+                if (!statSync(join(PACKS_DIR, entry.name, `${index}.png`)).isFile()) { full = false; break }
+              } catch { full = false; break }
+            }
+            if (full) packs.push(entry.name)
+          }
+        } catch {}
+        res.end(JSON.stringify({ packs }))
+      },
+    }))
+
+    scope.effect(() => scope.webServer.register({
       kind: 'prefix',
       path: '/minimax-balance/art',
       async handler(req, res) {
-        const pathname = (req.url ?? '').split('?')[0]
+        const url = new URL(req.url ?? '/', 'http://127.0.0.1')
+        const pathname = url.pathname
         const prefix = '/minimax-balance/art/'
         const name = pathname.startsWith(prefix) ? pathname.slice(prefix.length) : ''
+        const pack = url.searchParams.get('pack') ?? ''
         if (!/^[1-4]\.png$/.test(name)) {
           res.statusCode = 404
           res.end()
           return
         }
+        let dir = ART_DIR
+        if (pack !== '' && pack !== 'default') {
+          if (!/^[A-Za-z0-9._-]{1,40}$/.test(pack)) {
+            res.statusCode = 404
+            res.end()
+            return
+          }
+          dir = join(PACKS_DIR, pack)
+        }
         try {
-          const bytes = await readFile(join(ART_DIR, name))
+          const bytes = await readFile(join(dir, name))
           res.statusCode = 200
           res.setHeader('Content-Type', 'image/png')
           res.setHeader('Cache-Control', 'no-cache')

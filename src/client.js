@@ -10,6 +10,12 @@ const ART_BASE = '/minimax-balance/art/'
 const POS_KEY = 'minimax-pet-pos'
 const SETTINGS_KEY = 'minimax-pet-settings'
 const FRAME_COUNT = 4
+const PACKS_URL = '/minimax-balance/packs'
+
+function artUrl(index, skin) {
+  const base = ART_BASE + index + '.png'
+  return skin && skin !== 'default' ? base + '?pack=' + encodeURIComponent(skin) : base
+}
 
 /** 由模块工厂注入，组件在渲染时引用。 */
 let React
@@ -17,9 +23,9 @@ let React
 let audioContext
 
 const DEFAULT_PET_SIZE = 250
-const DEFAULT_SETTINGS = { snapPx: 100, autoHideSeconds: 5, petSize: 250, sound: true, dock: false, glass: 100, sounds: { press: '', release: '' } }
+const DEFAULT_SETTINGS = { snapPx: 100, autoHideSeconds: 5, petSize: 250, sound: true, dock: false, glass: 100, rightClickMenu: true, wheelSize: true, inertia: true, skin: 'default', sounds: { press: '', release: '' } }
 
-const PET_VERSION = 'v0.10.0'
+const PET_VERSION = 'v0.11.0'
 
 const GEAR_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">'
   + '<path d="M4 6h9M17 6h3M4 12h6M14 12h6M4 18h11M19 18h1"/>'
@@ -88,6 +94,10 @@ function readSettings() {
     petSize: Number.isFinite(size) ? Math.min(420, Math.max(160, size)) : DEFAULT_SETTINGS.petSize,
     sound: merged.sound !== false,
     dock: merged.dock === true,
+    rightClickMenu: merged.rightClickMenu !== false,
+    wheelSize: merged.wheelSize !== false,
+    inertia: merged.inertia !== false,
+    skin: typeof merged.skin === 'string' && merged.skin !== '' ? merged.skin : 'default',
     glass: Number.isFinite(Number(merged.glass)) ? Math.min(100, Math.max(0, Number(merged.glass))) : DEFAULT_SETTINGS.glass,
     sounds: {
       press: merged.sounds && typeof merged.sounds.press === 'string' ? merged.sounds.press : '',
@@ -151,6 +161,7 @@ function snapPos(pos, snapPx, size = DEFAULT_PET_SIZE) {
 }
 
 function formatCost(value) {
+  if (!Number.isFinite(value) || value <= 0) return '0.00'
   if (value >= 1) return value.toFixed(2)
   if (value >= 0.1) return value.toFixed(3)
   return value.toFixed(4)
@@ -230,7 +241,28 @@ const STYLES = `
 .mm-pet-rounds { font-size: .86em; opacity: .55; letter-spacing: .06em; }
 .mm-pet-symbol { margin-right: .16em; }
 .mm-pet-today { color: #e9a44a; opacity: 1; font-weight: 400; }
-.mm-pet-version { margin-top: 8px; font-size: 10px; text-align: right; opacity: .42; letter-spacing: .04em; }
+.mm-pet-cat { display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box;
+  margin-top: 3px; padding: 6px 9px; border-radius: 10px; cursor: pointer; font: inherit; color: inherit;
+  background: rgba(255, 255, 255, 0.42); border: 1px solid rgba(124, 27, 27, 0.14); text-align: left; }
+.mm-pet-cat:hover { background: rgba(255, 255, 255, 0.78); }
+.mm-pet-cat.mm-active { border-color: rgba(124, 27, 27, 0.42); background: rgba(255, 255, 255, 0.92); }
+.mm-pet-cat-name { font-size: 12px; font-weight: 700; white-space: nowrap; }
+.mm-pet-cat-sum { flex: 1; min-width: 0; font-size: 10px; opacity: .62; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mm-pet-cat-arrow { font-size: 12px; opacity: .55; }
+.mm-pet-sub { animation: mm-pet-open .18s ease-out both; }
+.mm-pet-pack { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; box-sizing: border-box;
+  margin-top: 6px; padding: 6px 9px; border-radius: 9px; cursor: pointer; font: inherit; font-size: 11px; color: inherit;
+  background: rgba(255, 255, 255, 0.42); border: 1px solid rgba(124, 27, 27, 0.14); text-align: left; }
+.mm-pet-pack:hover { background: rgba(255, 255, 255, 0.78); }
+.mm-pet-pack.mm-active { border-color: rgba(124, 27, 27, 0.42); background: rgba(255, 255, 255, 0.92); }
+.mm-pet-pack-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mm-pet-pack-tick { opacity: .75; }
+.mm-pet-hint { margin-top: 8px; font-size: 10px; line-height: 1.5; opacity: .6; }
+.mm-pet-console { display: block; margin-top: 10px; font-size: 11px; text-align: center; color: var(--mm-ink, #7c1b1b);
+  text-decoration: none; padding: 6px 8px; border-radius: 9px; border: 1px solid rgba(124, 27, 27, 0.2);
+  background: rgba(255, 255, 255, 0.5); }
+.mm-pet-console:hover { background: rgba(255, 255, 255, 0.85); }
+.mm-pet-version { margin-top: 16px; font-size: 10px; text-align: right; opacity: .42; letter-spacing: .04em; }
 .mm-pet-stepper { display: flex; align-items: center; gap: 6px; }
 .mm-pet-step { width: 20px; height: 20px; border-radius: 6px; padding: 0; cursor: pointer;
   font: inherit; font-size: 13px; line-height: 1; color: inherit; background: rgba(255, 255, 255, 0.5);
@@ -252,7 +284,7 @@ const STYLES = `
   from { opacity: 1; }
   to { opacity: 0; }
 }
-.mm-pet-settings { width: 222px; box-sizing: border-box; padding: 10px 12px 11px; border-radius: 14px; pointer-events: auto;
+.mm-pet-settings { width: 222px; box-sizing: border-box; padding: 8px 12px 10px; border-radius: 14px; pointer-events: auto;
   background: rgba(255, 250, 244, 0.34); color: var(--mm-ink, #7c1b1b);
   backdrop-filter: blur(13px) saturate(1.5);
   -webkit-backdrop-filter: blur(13px) saturate(1.5);
@@ -263,7 +295,7 @@ const STYLES = `
     0 0 0 1px rgba(124, 27, 27, 0.12) inset;
   font-size: 12px; user-select: none;
   animation: mm-pet-open .18s ease-out both; }
-.mm-pet-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 7px; }
+.mm-pet-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 5px; }
 .mm-pet-row:first-child { margin-top: 0; }
 .mm-pet-title { font-weight: 600; font-size: 12px; }
 .mm-pet-input { width: 52px; box-sizing: border-box; padding: 2px 5px; text-align: right; font: inherit; font-size: 11px;
@@ -272,7 +304,7 @@ const STYLES = `
 .mm-pet-input:focus { outline: 2px solid rgba(120,140,255,.45); outline-offset: 1px; }
 .mm-pet-field { margin-top: 10px; }
 .mm-pet-value { font-size: 11px; font-variant-numeric: tabular-nums; }
-.mm-pet-slider { width: 100%; margin: 8px 0 6px; height: 18px; cursor: pointer;
+.mm-pet-slider { width: 100%; margin: 4px 0 2px; height: 18px; cursor: pointer;
   accent-color: var(--mm-ink, #7c1b1b); }
 .mm-pet-slider:focus-visible { outline: 2px solid rgba(120,140,255,.45); outline-offset: 2px; border-radius: 4px; }
 .mm-pet-preview { position: relative; height: 26px; border-radius: 7px; overflow: hidden;
@@ -295,7 +327,24 @@ const STYLES = `
 @keyframes mm-pet-open { 0% { opacity: 0; } 100% { opacity: 1; } }
 `
 
-function Settings({ settings, onChange, lastUpdate, onClose, style, onPreview, onPick, closing, onEnter, onLeave, locked }) {
+const SETTINGS_CATEGORIES = [
+  { key: 'behavior', label: '行为' },
+  { key: 'interaction', label: '交互' },
+  { key: 'skin', label: '皮肤' },
+  { key: 'sound', label: '音效' },
+  { key: 'about', label: '关于' },
+]
+
+const SUBMENU_TITLES = {
+  appearance: '外观',
+  behavior: '行为',
+  interaction: '交互',
+  skin: '皮肤',
+  sound: '音效',
+  about: '关于',
+}
+
+function Settings({ settings, onChange, activeSubmenu, onOpenSubmenu, style, closing, onEnter, onLeave, locked }) {
   const selfRef = React.useRef(null)
   React.useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -309,8 +358,101 @@ function Settings({ settings, onChange, lastUpdate, onClose, style, onPreview, o
     return () => window.clearTimeout(timer)
   }, [])
   const h = React.createElement
-  const soundRow = (label, kind) => {
-    const custom = settings.sounds && settings.sounds[kind] ? true : false
+
+  const slider = (value, min, max, step, handler) => h('input', {
+    className: 'mm-pet-slider',
+    type: 'range',
+    min, max, step,
+    value,
+    onChange: (event) => handler(Number(event.target.value)),
+    onClick: (event) => event.stopPropagation(),
+  })
+
+  const summary = {
+    behavior: settings.autoHideSeconds + 's · ' + (settings.dock ? '已收纳' : '不收纳'),
+    interaction: (settings.sound ? '音效开' : '音效关') + ' · ' + (settings.rightClickMenu ? '右键开' : '右键关'),
+    skin: settings.skin === 'default' ? '内置' : settings.skin,
+    sound: '按下 / 松开 可自定义',
+    about: PET_VERSION,
+  }
+
+  return h('div', {
+    ref: selfRef,
+    className: 'mm-pet-settings' + (closing ? ' mm-closing' : ''),
+    style: locked ? { ...style, pointerEvents: 'none' } : style,
+    onClick: (event) => event.stopPropagation(),
+    onPointerEnter: onEnter,
+    onPointerLeave: onLeave,
+    onPointerDown: onEnter,
+  },
+    h('div', { className: 'mm-pet-row' },
+      h('span', { className: 'mm-pet-title' }, '啵啵设置'),
+    ),
+    h('div', { className: 'mm-pet-row' },
+      h('span', { className: 'mm-pet-muted' }, '桌宠大小'),
+      h('span', { className: 'mm-pet-value' },
+        settings.petSize + ' px',
+        h('button', {
+          type: 'button',
+          className: 'mm-pet-reset',
+          style: { marginLeft: '6px' },
+          onClick: (event) => { event.stopPropagation(); onChange({ ...settings, petSize: DEFAULT_PET_SIZE }) },
+          title: '恢复默认大小',
+        }, '重置'),
+      ),
+    ),
+    slider(settings.petSize, 160, 420, 10, (value) => onChange({ ...settings, petSize: value })),
+    h('div', { className: 'mm-pet-row' },
+      h('span', { className: 'mm-pet-muted' }, '毛玻璃'),
+      h('span', { className: 'mm-pet-value' }, settings.glass === 0 ? '全透' : settings.glass + ' %'),
+    ),
+    slider(settings.glass, 0, 100, 5, (value) => onChange({ ...settings, glass: value })),
+    h('div', { className: 'mm-pet-row' },
+      h('span', { className: 'mm-pet-muted' }, '吸附距离'),
+      h('span', { className: 'mm-pet-value' }, settings.snapPx === 0 ? '关闭' : settings.snapPx + ' px'),
+    ),
+    slider(settings.snapPx, 0, 200, 5, (value) => onChange({ ...settings, snapPx: value })),
+    SETTINGS_CATEGORIES.map((cat) => h('button', {
+      key: cat.key,
+      type: 'button',
+      className: 'mm-pet-cat' + (activeSubmenu === cat.key ? ' mm-active' : ''),
+      onClick: (event) => { event.stopPropagation(); onOpenSubmenu(cat.key) },
+    },
+      h('span', { className: 'mm-pet-cat-name' }, cat.label),
+      h('span', { className: 'mm-pet-cat-sum' }, summary[cat.key]),
+      h('span', { className: 'mm-pet-cat-arrow' }, activeSubmenu === cat.key ? '‹' : '›'),
+    )),
+  )
+}
+
+function SettingsSubmenu({ kind, settings, onChange, lastUpdate, onPick, onPreview, packs, onReloadPacks, consoleUrl, style, closing, onEnter, onLeave, locked }) {
+  const h = React.createElement
+
+  const toggle = (label, active, onClick) => h('div', { className: 'mm-pet-row' },
+    h('span', { className: 'mm-pet-muted' }, label),
+    h('button', {
+      type: 'button',
+      onClick: () => onClick(),
+      style: {
+        font: 'inherit', fontSize: '11px', padding: '2px 10px', borderRadius: '999px', cursor: 'pointer',
+        color: 'inherit', background: 'transparent',
+        border: '1px solid var(--dsw-alias-border-subtle, rgba(0,0,0,0.18))',
+        opacity: active ? 1 : 0.5,
+      },
+    }, active ? '开' : '关'),
+  )
+
+  const slider = (value, min, max, step, handler) => h('input', {
+    className: 'mm-pet-slider',
+    type: 'range',
+    min, max, step,
+    value,
+    onChange: (event) => handler(Number(event.target.value)),
+    onClick: (event) => event.stopPropagation(),
+  })
+
+  const soundRow = (label, which) => {
+    const custom = settings.sounds && settings.sounds[which] ? true : false
     return h('div', { className: 'mm-pet-row' },
       h('span', { className: 'mm-pet-muted' }, label),
       h('div', { style: { display: 'flex', gap: '6px', alignItems: 'center' } },
@@ -323,185 +465,100 @@ function Settings({ settings, onChange, lastUpdate, onClose, style, onPreview, o
             onChange: (event) => {
               const file = event.target.files && event.target.files[0]
               event.target.value = ''
-              if (file) onPick(kind, file)
+              if (file) onPick(which, file)
             },
           }),
         ),
-        h('button', {
-          type: 'button',
-          className: 'mm-pet-reset',
-          onClick: () => onPreview(kind),
-          title: '试听',
-        }, '试听'),
-        custom ? h('button', {
-          type: 'button',
-          className: 'mm-pet-reset',
-          onClick: () => onPick(kind, null),
-          title: '恢复默认音效',
-        }, '默认') : null,
+        h('button', { type: 'button', className: 'mm-pet-reset', onClick: () => onPreview(which), title: '试听' }, '试听'),
+        custom ? h('button', { type: 'button', className: 'mm-pet-reset', onClick: () => onPick(which, null), title: '恢复默认' }, '默认') : null,
       ),
     )
   }
-  const row = (label, input) => h('div', { className: 'mm-pet-row' },
-    h('span', { className: 'mm-pet-muted' }, label),
-    input,
-  )
-  const numberInput = (value, min, max, handler) => h('input', {
-    className: 'mm-pet-input',
-    type: 'number',
-    min,
-    max,
-    value,
-    onChange: (event) => handler(Number(event.target.value)),
-    onClick: (event) => event.stopPropagation(),
-  })
-  const bandPct = Math.min(50, Math.max(0, settings.snapPx / 4))
-  const miniSnapped = settings.snapPx >= 100
-  const glassLevel = Math.min(100, Math.max(0, Number(settings.glass)))
-  const glassRatio = glassLevel / 100
-  const glassStyle = glassRatio <= 0
-    ? {
-      background: 'transparent',
-      backdropFilter: 'none',
-      WebkitBackdropFilter: 'none',
-      borderColor: 'transparent',
-      boxShadow: 'none',
-    }
-    : {
-      background: 'rgba(255, 250, 244, ' + (0.34 * glassRatio).toFixed(3) + ')',
-      backdropFilter: 'blur(' + (13 * glassRatio).toFixed(1) + 'px) saturate(' + (1 + 0.5 * glassRatio).toFixed(2) + ')',
-      WebkitBackdropFilter: 'blur(' + (13 * glassRatio).toFixed(1) + 'px) saturate(' + (1 + 0.5 * glassRatio).toFixed(2) + ')',
-      borderColor: 'rgba(255, 255, 255, ' + (0.85 * glassRatio).toFixed(2) + ')',
-      boxShadow: '0 ' + (14 * glassRatio).toFixed(0) + 'px ' + (36 * glassRatio).toFixed(0) + 'px rgba(124, 27, 27, ' + (0.2 * glassRatio).toFixed(2) + ')',
-    }
+
+  let body = null
+  if (kind === 'behavior') {
+    body = h(React.Fragment, null,
+      h('div', { className: 'mm-pet-row' },
+        h('span', { className: 'mm-pet-muted' }, '气泡停留'),
+        h('div', { className: 'mm-pet-stepper' },
+          h('button', {
+            type: 'button', className: 'mm-pet-step',
+            onClick: (event) => { event.stopPropagation(); onChange({ ...settings, autoHideSeconds: Math.max(1, settings.autoHideSeconds - 1) }) },
+            title: '减少 1 秒',
+          }, '−'),
+          h('span', { className: 'mm-pet-step-value' }, settings.autoHideSeconds + ' 秒'),
+          h('button', {
+            type: 'button', className: 'mm-pet-step',
+            onClick: (event) => { event.stopPropagation(); onChange({ ...settings, autoHideSeconds: Math.min(120, settings.autoHideSeconds + 1) }) },
+            title: '增加 1 秒',
+          }, '+'),
+        ),
+      ),
+      toggle('收纳到侧边', settings.dock, () => onChange({ ...settings, dock: !settings.dock })),
+    )
+  } else if (kind === 'interaction') {
+    body = h(React.Fragment, null,
+      toggle('点击音效', settings.sound, () => onChange({ ...settings, sound: !settings.sound })),
+      toggle('右键打开菜单', settings.rightClickMenu, () => onChange({ ...settings, rightClickMenu: !settings.rightClickMenu })),
+      toggle('滚轮调大小', settings.wheelSize, () => onChange({ ...settings, wheelSize: !settings.wheelSize })),
+      toggle('拖动惯性', settings.inertia, () => onChange({ ...settings, inertia: !settings.inertia })),
+    )
+  } else if (kind === 'skin') {
+    body = h(React.Fragment, null,
+      (packs || ['default']).map((name) => h('button', {
+        key: name,
+        type: 'button',
+        className: 'mm-pet-pack' + (settings.skin === name ? ' mm-active' : ''),
+        onClick: (event) => { event.stopPropagation(); onChange({ ...settings, skin: name }) },
+      },
+        h('span', { className: 'mm-pet-pack-name' }, name === 'default' ? '内置啵啵' : name),
+        settings.skin === name ? h('span', { className: 'mm-pet-pack-tick' }, '✓') : null,
+      )),
+      h('div', { className: 'mm-pet-hint' }, '把四帧 PNG 放到 assets/packs/<名字>/ 下，命名 1-4.png，然后点重新扫描。'),
+      h('button', {
+        type: 'button',
+        className: 'mm-pet-reset',
+        style: { alignSelf: 'flex-start', marginTop: '8px' },
+        onClick: (event) => { event.stopPropagation(); onReloadPacks() },
+      }, '重新扫描'),
+    )
+  } else if (kind === 'sound') {
+    body = h(React.Fragment, null,
+      soundRow('按下音效', 'press'),
+      soundRow('松开音效', 'release'),
+    )
+  } else {
+    body = h(React.Fragment, null,
+      h('div', { className: 'mm-pet-row' },
+        h('span', { className: 'mm-pet-muted' }, '上次更新'),
+        h('span', null, lastUpdate),
+      ),
+      h('div', { className: 'mm-pet-row' },
+        h('span', { className: 'mm-pet-muted' }, '版本'),
+        h('span', null, PET_VERSION),
+      ),
+      h('a', {
+        className: 'mm-pet-console',
+        href: consoleUrl,
+        target: '_blank',
+        rel: 'noreferrer',
+        onClick: (event) => event.stopPropagation(),
+      }, '打开 MiniMax 控制台 ↗'),
+    )
+  }
+
   return h('div', {
-    ref: selfRef,
-    className: 'mm-pet-settings' + (closing ? ' mm-closing' : ''),
-    style: locked ? { ...style, ...glassStyle, pointerEvents: 'none' } : { ...style, ...glassStyle },
+    className: 'mm-pet-settings mm-pet-sub' + (closing ? ' mm-closing' : ''),
+    style: locked ? { ...style, pointerEvents: 'none' } : style,
     onClick: (event) => event.stopPropagation(),
     onPointerEnter: onEnter,
     onPointerLeave: onLeave,
     onPointerDown: onEnter,
   },
     h('div', { className: 'mm-pet-row' },
-      h('span', { className: 'mm-pet-title' }, '啵啵设置'),
+      h('span', { className: 'mm-pet-title' }, SUBMENU_TITLES[kind] || ''),
     ),
-    h('div', { className: 'mm-pet-field' },
-      h('div', { className: 'mm-pet-row' },
-        h('span', { className: 'mm-pet-muted' }, '吸附距离'),
-        h('span', { className: 'mm-pet-value' }, settings.snapPx === 0 ? '关闭' : settings.snapPx + ' px'),
-      ),
-      h('input', {
-        className: 'mm-pet-slider',
-        type: 'range',
-        min: 0,
-        max: 200,
-        step: 5,
-        value: settings.snapPx,
-        onChange: (event) => onChange({ ...settings, snapPx: Number(event.target.value) }),
-        onClick: (event) => event.stopPropagation(),
-      }),
-      h('div', { className: 'mm-pet-preview', title: '预览：红色区域是会自动吸附的范围' },
-        h('div', {
-          className: 'mm-pet-preview-zone mm-left',
-          style: { width: bandPct + '%', opacity: settings.snapPx === 0 ? 0 : 1 },
-        }),
-        h('div', {
-          className: 'mm-pet-preview-zone mm-right',
-          style: { width: bandPct + '%', opacity: settings.snapPx === 0 ? 0 : 1 },
-        }),
-        settings.snapPx > 0 ? h('div', { className: 'mm-pet-preview-tick', style: { left: bandPct + '%' } }) : null,
-        h('div', { className: 'mm-pet-mini' + (miniSnapped ? ' mm-snapped' : '') }),
-      ),
-    ),
-    h('div', { className: 'mm-pet-field' },
-      h('div', { className: 'mm-pet-row' },
-        h('span', { className: 'mm-pet-muted' }, '桌宠大小'),
-        h('span', { className: 'mm-pet-value' },
-          settings.petSize + ' px',
-          h('button', {
-            className: 'mm-pet-reset',
-            style: { marginLeft: '6px' },
-            onClick: (event) => { event.stopPropagation(); onChange({ ...settings, petSize: DEFAULT_PET_SIZE }) },
-            title: '恢复默认大小',
-          }, '重置'),
-        ),
-      ),
-      h('input', {
-        className: 'mm-pet-slider',
-        type: 'range',
-        min: 160,
-        max: 420,
-        step: 10,
-        value: settings.petSize,
-        onChange: (event) => onChange({ ...settings, petSize: Number(event.target.value) }),
-        onClick: (event) => event.stopPropagation(),
-      }),
-    ),
-    h('div', { className: 'mm-pet-field' },
-      h('div', { className: 'mm-pet-row' },
-        h('span', { className: 'mm-pet-muted' }, '毛玻璃'),
-        h('span', { className: 'mm-pet-value' }, settings.glass === 0 ? '全透' : settings.glass + ' %'),
-      ),
-      h('input', {
-        className: 'mm-pet-slider',
-        type: 'range',
-        min: 0,
-        max: 100,
-        step: 5,
-        value: settings.glass,
-        onChange: (event) => onChange({ ...settings, glass: Number(event.target.value) }),
-        onClick: (event) => event.stopPropagation(),
-      }),
-    ),
-    row('气泡停留', h('div', { className: 'mm-pet-stepper' },
-      h('button', {
-        type: 'button',
-        className: 'mm-pet-step',
-        onClick: (event) => { event.stopPropagation(); onChange({ ...settings, autoHideSeconds: Math.max(1, settings.autoHideSeconds - 1) }) },
-        title: '减少 1 秒',
-      }, '−'),
-      h('span', { className: 'mm-pet-step-value' }, settings.autoHideSeconds + ' 秒'),
-      h('button', {
-        type: 'button',
-        className: 'mm-pet-step',
-        onClick: (event) => { event.stopPropagation(); onChange({ ...settings, autoHideSeconds: Math.min(120, settings.autoHideSeconds + 1) }) },
-        title: '增加 1 秒',
-      }, '+'),
-    )),
-    h('div', { className: 'mm-pet-row' },
-      h('span', { className: 'mm-pet-muted' }, '上次更新'),
-      h('span', null, lastUpdate),
-    ),
-    h('div', { className: 'mm-pet-row' },
-      h('span', { className: 'mm-pet-muted' }, '收纳到侧边'),
-      h('button', {
-        type: 'button',
-        onClick: () => onChange({ ...settings, dock: !settings.dock }),
-        style: {
-          font: 'inherit', fontSize: '11px', padding: '2px 10px', borderRadius: '999px', cursor: 'pointer',
-          color: 'inherit', background: 'transparent',
-          border: '1px solid var(--dsw-alias-border-subtle, rgba(0,0,0,0.18))',
-          opacity: settings.dock ? 1 : 0.5,
-        },
-      }, settings.dock ? '开' : '关'),
-    ),
-    h('div', { className: 'mm-pet-row' },
-      h('span', { className: 'mm-pet-muted' }, '点击音效'),
-      h('button', {
-        type: 'button',
-        onClick: () => onChange({ ...settings, sound: !settings.sound }),
-        style: {
-          font: 'inherit', fontSize: '11px', padding: '2px 10px', borderRadius: '999px', cursor: 'pointer',
-          color: 'inherit', background: 'transparent',
-          border: '1px solid var(--dsw-alias-border-subtle, rgba(0,0,0,0.18))',
-          opacity: settings.sound ? 1 : 0.5,
-        },
-      }, settings.sound ? '开' : '关'),
-    ),
-    soundRow('按下音效', 'press'),
-    soundRow('松开音效', 'release'),
-    h('div', { className: 'mm-pet-version' }, PET_VERSION),
+    body,
   )
 }
 
@@ -566,6 +623,17 @@ function MiniMaxPet() {
   const settingsLockTimer = React.useRef(null)
   const settingsCloseTimer = React.useRef(null)
   const settingsIdleTimer = React.useRef(null)
+  const [submenu, setSubmenu] = React.useState(null)
+  const submenuIdleTimer = React.useRef(null)
+  const submenuStateRef = React.useRef(null)
+
+  React.useEffect(() => {
+    submenuStateRef.current = submenu
+  }, [submenu])
+
+  React.useEffect(() => {
+    settingsOpenRef.current = settingsOpen
+  }, [settingsOpen])
 
   const clearSettingsIdle = () => {
     if (settingsIdleTimer.current !== null) {
@@ -574,8 +642,42 @@ function MiniMaxPet() {
     }
   }
 
+  const closeSubmenu = () => {
+    if (submenuIdleTimer.current !== null) {
+      window.clearTimeout(submenuIdleTimer.current)
+      submenuIdleTimer.current = null
+    }
+    setSubmenu(null)
+  }
+
+  const startSubmenuIdle = () => {
+    if (submenuIdleTimer.current !== null) window.clearTimeout(submenuIdleTimer.current)
+    submenuIdleTimer.current = window.setTimeout(() => {
+      submenuIdleTimer.current = null
+      setSubmenu(null)
+    }, 3000)
+  }
+
+  const clearSubmenuIdle = () => {
+    if (submenuIdleTimer.current !== null) {
+      window.clearTimeout(submenuIdleTimer.current)
+      submenuIdleTimer.current = null
+    }
+  }
+
+  const openSubmenu = (key) => {
+    if (submenu === key) {
+      closeSubmenu()
+      return
+    }
+    setSubmenu(key)
+    startSubmenuIdle()
+  }
+
   const closeSettings = () => {
     clearSettingsIdle()
+    clearSubmenuIdle()
+    setSubmenu(null)
     if (settingsCloseTimer.current !== null) window.clearTimeout(settingsCloseTimer.current)
     setSettingsClosing(true)
     settingsCloseTimer.current = window.setTimeout(() => {
@@ -594,6 +696,8 @@ function MiniMaxPet() {
   }
 
   const openSettings = () => {
+    if (settingsRef.current.dock === true) setCollapsed(false)
+    setSubmenu(null)
     if (settingsCloseTimer.current !== null) {
       window.clearTimeout(settingsCloseTimer.current)
       settingsCloseTimer.current = null
@@ -614,10 +718,19 @@ function MiniMaxPet() {
     const onDown = (event) => {
       const target = event.target
       if (!(target instanceof Node)) return
+      const sub = document.querySelector('.mm-pet-sub')
       const panel = document.querySelector('.mm-pet-settings')
       const gear = document.querySelector('.mm-pet-gear')
-      if (panel && panel.contains(target)) return
+      if (sub && sub.contains(target)) return
+      if (panel && panel.contains(target)) {
+        if (submenuStateRef.current !== null) closeSubmenu()
+        return
+      }
       if (gear && gear.contains(target)) return
+      if (submenuStateRef.current !== null) {
+        closeSubmenu()
+        return
+      }
       closeSettings()
     }
     document.addEventListener('pointerdown', onDown, true)
@@ -636,11 +749,26 @@ function MiniMaxPet() {
   const audioRef = React.useRef({ press: null, release: null })
   const nodesRef = React.useRef({ press: null, release: null })
   const dockLeaveTimer = React.useRef(null)
+  const settingsOpenRef = React.useRef(false)
   const drag = React.useRef(null)
+  const flingRef = React.useRef(null)
   const hideTimer = React.useRef(null)
   const stageTimers = React.useRef([])
   const settingsRef = React.useRef(settings)
   settingsRef.current = settings
+
+  const [packs, setPacks] = React.useState(['default'])
+
+  const loadPacks = React.useCallback(async () => {
+    try {
+      const response = await fetch(PACKS_URL, { headers: { Accept: 'application/json' }, cache: 'no-store' })
+      if (!response.ok) return
+      const data = await response.json()
+      if (Array.isArray(data.packs) && data.packs.length > 0) setPacks(data.packs)
+    } catch {}
+  }, [])
+
+  React.useEffect(() => { loadPacks() }, [loadPacks])
 
   const load = React.useCallback(async (force) => {
     try {
@@ -691,10 +819,11 @@ function MiniMaxPet() {
   }, [scheduleHide])
 
   React.useEffect(() => {
+    setArtReady(false)
     const images = []
     for (let index = 1; index <= FRAME_COUNT; index += 1) {
       const image = new Image()
-      image.src = ART_BASE + index + '.png'
+      image.src = artUrl(index, settings.skin)
       images.push(image)
     }
     let cancelled = false
@@ -706,7 +835,7 @@ function MiniMaxPet() {
       cancelled = true
       images.length = 0
     }
-  }, [])
+  }, [settings.skin])
 
   React.useEffect(() => {
     const check = () => {
@@ -918,7 +1047,11 @@ function MiniMaxPet() {
   const onPointerDown = (event) => {
     if (!pos) return
     if (event.button !== undefined && event.button !== 0) return
-    drag.current = { x: event.clientX, y: event.clientY, px: pos.x, py: pos.y, moved: false }
+    if (flingRef.current !== null) {
+      window.cancelAnimationFrame(flingRef.current)
+      flingRef.current = null
+    }
+    drag.current = { x: event.clientX, y: event.clientY, px: pos.x, py: pos.y, moved: false, vx: 0, vy: 0, lastX: event.clientX, lastY: event.clientY, lastT: performance.now() }
     if (event.currentTarget.setPointerCapture) event.currentTarget.setPointerCapture(event.pointerId)
     setPressed(true)
     playSound('press')
@@ -927,6 +1060,13 @@ function MiniMaxPet() {
   const onPointerMove = (event) => {
     const current = drag.current
     if (!current) return
+    const now = performance.now()
+    const dt = Math.max(1, now - (current.lastT ?? now))
+    current.vx = (event.clientX - (current.lastX ?? event.clientX)) / dt
+    current.vy = (event.clientY - (current.lastY ?? event.clientY)) / dt
+    current.lastX = event.clientX
+    current.lastY = event.clientY
+    current.lastT = now
     const dx = event.clientX - current.x
     const dy = event.clientY - current.y
     if (!current.moved && Math.abs(dx) + Math.abs(dy) > 6) current.moved = true
@@ -935,6 +1075,76 @@ function MiniMaxPet() {
       posRef.current = next
       setPos(next)
     }
+  }
+
+  React.useEffect(() => {
+    const onWheel = (event) => {
+      if (settingsRef.current.wheelSize !== true) return
+      const target = event.target
+      if (!(target instanceof Element) || target.closest('.mm-pet-hit') === null) return
+      event.preventDefault()
+      const direction = Math.sign(event.deltaY)
+      if (direction === 0) return
+      setSettings((current) => {
+        const size = Math.max(160, Math.min(420, current.petSize - direction * 10))
+        return size === current.petSize ? current : { ...current, petSize: size }
+      })
+    }
+    window.addEventListener('wheel', onWheel, { passive: false, capture: true })
+    return () => window.removeEventListener('wheel', onWheel, { capture: true })
+  }, [])
+
+  React.useEffect(() => {
+    const current = posRef.current
+    if (current === null) return
+    const next = clampPos(current.x, current.y, settings.petSize)
+    if (next.x === current.x && next.y === current.y) return
+    posRef.current = next
+    setPos(next)
+  }, [settings.petSize])
+
+  const fling = (vx, vy) => {
+    if (flingRef.current !== null) window.cancelAnimationFrame(flingRef.current)
+    let last = performance.now()
+    const step = (now) => {
+      const dt = Math.min(40, Math.max(6, now - last))
+      last = now
+      const current = posRef.current
+      if (current === null) {
+        flingRef.current = null
+        return
+      }
+      const size = settingsRef.current.petSize
+      const maxX = window.innerWidth - size
+      const maxY = window.innerHeight - size
+      let nextX = current.x + vx * dt
+      let nextY = current.y + vy * dt
+      if (nextX < 0) { nextX = 0; vx = -vx * 0.5 } else if (nextX > maxX) { nextX = maxX; vx = -vx * 0.5 }
+      if (nextY < 0) { nextY = 0; vy = -vy * 0.5 } else if (nextY > maxY) { nextY = maxY; vy = -vy * 0.5 }
+      const next = { x: nextX, y: nextY }
+      posRef.current = next
+      setPos(next)
+      const damp = Math.pow(0.9, dt / 16)
+      vx *= damp
+      vy *= damp
+      if (Math.abs(vx) < 0.02 && Math.abs(vy) < 0.02) {
+        flingRef.current = null
+        const settled = avoidObstacle(snapPos(next, settingsRef.current.snapPx, size), size, next.x + size / 2 < window.innerWidth / 2)
+        posRef.current = settled
+        setPos(settled)
+        setFlipped(settled.x + size / 2 < window.innerWidth / 2)
+        return
+      }
+      flingRef.current = window.requestAnimationFrame(step)
+    }
+    flingRef.current = window.requestAnimationFrame(step)
+  }
+
+  const toggleSettingsByMenu = (event) => {
+    if (event !== undefined && event.preventDefault) event.preventDefault()
+    if (settingsRef.current.rightClickMenu !== true) return
+    if (settingsOpen) closeSettings()
+    else openSettings()
   }
 
   const onPointerUp = () => {
@@ -957,6 +1167,12 @@ function MiniMaxPet() {
         setPos(dockedPos)
         setFlipped(side === 'left')
         setCollapsed(true)
+        return
+      }
+      const speed = Math.hypot(current.vx || 0, current.vy || 0)
+      if (settingsRef.current.inertia === true && speed > 0.05) {
+        const scale = Math.min(1, 2.6 / speed)
+        fling((current.vx || 0) * scale, (current.vy || 0) * scale)
         return
       }
       const next = avoidObstacle(
@@ -986,6 +1202,16 @@ function MiniMaxPet() {
 
   const align = pos !== null && pos.x + settings.petSize / 2 > window.innerWidth / 2 ? 'right' : 'left'
   const flip = flipped
+  const consoleUrl = (() => {
+    const base = state !== null && typeof state === 'object' && typeof state.base === 'string' ? state.base : ''
+    return base.includes('minimax.io') ? 'https://platform.minimax.io/' : 'https://platform.minimaxi.com/'
+  })()
+
+  const panelBottomOffset = Math.round(settings.petSize * 0.64) + 10
+  const panelMaxHeight = pos === null
+    ? undefined
+    : Math.max(200, Math.round(pos.y + settings.petSize - panelBottomOffset - 8))
+
   const docked = settings.dock === true
   const collapseOffset = docked && collapsed
     ? (align === 'left' ? -(settings.petSize - 26) : settings.petSize - 26)
@@ -1020,6 +1246,10 @@ function MiniMaxPet() {
     if (!docked) return
     if (dockLeaveTimer.current !== null) window.clearTimeout(dockLeaveTimer.current)
     dockLeaveTimer.current = window.setTimeout(() => {
+      if (settingsOpenRef.current) {
+        dockLeaveTimer.current = null
+        return
+      }
       setCollapsed(true)
       dockLeaveTimer.current = null
     }, 160)
@@ -1045,6 +1275,7 @@ function MiniMaxPet() {
       height: Math.round(settings.petSize * 0.57) + 'px',
       [align === 'left' ? 'left' : 'right']: 0,
     },
+    onContextMenu: toggleSettingsByMenu,
     onPointerEnter: enterDock,
   },
     h('span', { className: 'mm-pet-dock-grip' }, align === 'left' ? '›' : '‹'),
@@ -1064,7 +1295,7 @@ function MiniMaxPet() {
       Array.from({ length: FRAME_COUNT }, (_, index) => h('img', {
           key: index + 1,
           className: 'mm-pet-frame-img',
-          src: ART_BASE + (index + 1) + '.png',
+          src: artUrl(index + 1, settings.skin),
           alt: '',
           draggable: false,
           decoding: 'sync',
@@ -1084,6 +1315,7 @@ function MiniMaxPet() {
     h('div', {
       className: 'mm-pet-hit',
       style: flip ? { left: 0, right: 'auto' } : undefined,
+      onContextMenu: toggleSettingsByMenu,
       onPointerDown,
       onPointerMove,
       onPointerUp,
@@ -1111,18 +1343,39 @@ function MiniMaxPet() {
   settingsOpen ? h(Settings, {
     settings,
     onChange: (next) => setSettings(next),
-    lastUpdate,
+    activeSubmenu: submenu,
+    onOpenSubmenu: openSubmenu,
     closing: settingsClosing,
     locked: settingsLocked,
     onEnter: clearSettingsIdle,
     onLeave: startSettingsIdle,
-    onPick: pickSound,
-    onPreview: (which) => playSound(which, true),
-    onClose: () => setSettingsOpen(false),
     style: {
       position: 'absolute',
-      bottom: `${Math.round(settings.petSize * 0.64) + 10}px`,
+      bottom: panelBottomOffset + 'px',
+      maxHeight: panelMaxHeight === undefined ? undefined : panelMaxHeight + 'px',
+      overflowY: 'auto',
       ...(align === 'right' ? { right: 0 } : { left: 0 }),
+    },
+  }) : null,
+  settingsOpen && submenu !== null ? h(SettingsSubmenu, {
+    kind: submenu,
+    settings,
+    onChange: (next) => setSettings(next),
+    lastUpdate,
+    packs,
+    onReloadPacks: loadPacks,
+    consoleUrl,
+    locked: settingsLocked,
+    onPick: pickSound,
+    onPreview: (which) => playSound(which, true),
+    onEnter: clearSubmenuIdle,
+    onLeave: startSubmenuIdle,
+    style: {
+      position: 'absolute',
+      bottom: panelBottomOffset + 'px',
+      maxHeight: panelMaxHeight === undefined ? undefined : panelMaxHeight + 'px',
+      overflowY: 'auto',
+      ...(align === 'right' ? { right: '258px' } : { left: '258px' }),
     },
   }) : null,
   )
