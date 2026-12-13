@@ -8,14 +8,14 @@
     ".": "./src/index.js",
     "./client": "./src/client.js",
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg"
+    "./icon": "./icon.png"
   },
   "files": [
     "src",
     "assets",
     "locale/*.json",
     "cordis.patch.yml",
-    "icon.svg",
+    "icon.png",
     "README.md",
     "docs",
     "LICENSE",
