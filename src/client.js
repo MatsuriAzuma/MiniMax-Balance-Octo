@@ -12,6 +12,14 @@ const SETTINGS_KEY = 'minimax-pet-settings'
 const FRAME_COUNT = 4
 const PACKS_URL = '/minimax-balance/packs'
 
+function glassStyle(glass) {
+  const ratio = Math.min(100, Math.max(0, Number(glass) || 0)) / 100
+  return {
+    '--mm-glass-bg': 'rgba(255, 250, 244, ' + (0.34 * ratio).toFixed(3) + ')',
+    '--mm-glass-filter': 'blur(' + (13 * ratio).toFixed(1) + 'px) saturate(' + (1 + 0.5 * ratio).toFixed(2) + ')',
+  }
+}
+
 function artUrl(index, skin) {
   const base = ART_BASE + index + '.png'
   return skin && skin !== 'default' ? base + '?pack=' + encodeURIComponent(skin) : base
@@ -285,9 +293,9 @@ const STYLES = `
   to { opacity: 0; }
 }
 .mm-pet-settings { width: 222px; box-sizing: border-box; padding: 8px 12px 10px; border-radius: 14px; pointer-events: auto;
-  background: rgba(255, 250, 244, 0.34); color: var(--mm-ink, #7c1b1b);
-  backdrop-filter: blur(13px) saturate(1.5);
-  -webkit-backdrop-filter: blur(13px) saturate(1.5);
+  background: var(--mm-glass-bg, rgba(255, 250, 244, 0.34)); color: var(--mm-ink, #7c1b1b);
+  backdrop-filter: var(--mm-glass-filter, blur(13px) saturate(1.5));
+  -webkit-backdrop-filter: var(--mm-glass-filter, blur(13px) saturate(1.5));
   border: 1px solid rgba(255, 255, 255, 0.85);
   box-shadow:
     0 14px 36px rgba(124, 27, 27, 0.2),
@@ -379,7 +387,9 @@ function Settings({ settings, onChange, activeSubmenu, onOpenSubmenu, style, clo
   return h('div', {
     ref: selfRef,
     className: 'mm-pet-settings' + (closing ? ' mm-closing' : ''),
-    style: locked ? { ...style, pointerEvents: 'none' } : style,
+    style: locked
+      ? { ...style, ...glassStyle(settings.glass), pointerEvents: 'none' }
+      : { ...style, ...glassStyle(settings.glass) },
     onClick: (event) => event.stopPropagation(),
     onPointerEnter: onEnter,
     onPointerLeave: onLeave,
@@ -549,7 +559,9 @@ function SettingsSubmenu({ kind, settings, onChange, lastUpdate, onPick, onPrevi
 
   return h('div', {
     className: 'mm-pet-settings mm-pet-sub' + (closing ? ' mm-closing' : ''),
-    style: locked ? { ...style, pointerEvents: 'none' } : style,
+    style: locked
+      ? { ...style, ...glassStyle(settings.glass), pointerEvents: 'none' }
+      : { ...style, ...glassStyle(settings.glass) },
     onClick: (event) => event.stopPropagation(),
     onPointerEnter: onEnter,
     onPointerLeave: onLeave,
@@ -562,8 +574,9 @@ function SettingsSubmenu({ kind, settings, onChange, lastUpdate, onPick, onPrevi
   )
 }
 
-function PetText({ state, summary, onRefresh, onClose, fontSize, flip }) {
+function PetText({ state, summary, onRefresh, onClose, fontSize, flip, symbol }) {
   const h = React.createElement
+  const currencySymbol = symbol || '¥'
   const textStyle = { fontSize: fontSize + 'px', left: flip ? '20.7%' : '9.3%' }
   const line = (content, key, delay, className) => h('div', {
     key,
@@ -581,7 +594,7 @@ function PetText({ state, summary, onRefresh, onClose, fontSize, flip }) {
     const meta = formatTokens(Number(summary.tokens)) + ' tok' + (summary.model ? ' · ' + summary.model : '')
     return h('div', { className: 'mm-pet-text', style: textStyle, onClick: onRefresh, title: '点击刷新' },
       line('本轮花费', 's1', 0, 'mm-pet-label'),
-      line(amountContent(costKnown ? '¥' : '', costText), 's2', 70, 'mm-pet-amount'),
+      line(amountContent(costKnown ? currencySymbol : '', costText), 's2', 70, 'mm-pet-amount'),
       line(meta, 's3', 140, 'mm-pet-muted'),
     )
   }
@@ -600,15 +613,14 @@ function PetText({ state, summary, onRefresh, onClose, fontSize, flip }) {
   }
 
   const data = state.data
-  const symbol = SYMBOL[data.currency] || ''
+  const unit = SYMBOL[data.currency] || ''
   const amountText = Number(data.available).toFixed(2)
   const today = data.today
-  const todayText = '今日消耗 ¥' + formatCost(Number(today && Number.isFinite(Number(today.cost)) ? today.cost : 0))
+  const todayText = '今日消耗 ' + (unit || currencySymbol) + formatCost(Number(today && Number.isFinite(Number(today.cost)) ? today.cost : 0))
   const roundsText = (today && Number.isFinite(Number(today.turns)) ? today.turns : 0) + ' 轮'
-
   return h('div', { className: 'mm-pet-text', style: textStyle, onClick: onRefresh, title: '点击刷新' },
     line('MiniMax 余额', 'l1', 0, 'mm-pet-label'),
-    line(amountContent(symbol, amountText), 'l2', 70, 'mm-pet-amount'),
+    line(amountContent(unit, amountText), 'l2', 70, 'mm-pet-amount'),
     line(todayText, 'l3', 140, 'mm-pet-muted mm-pet-today'),
     line(roundsText, 'l4', 210, 'mm-pet-rounds'),
   )
@@ -1308,6 +1320,7 @@ function MiniMaxPet() {
         summary,
         fontSize,
         flip,
+        symbol: state !== null && state.kind === 'ok' && state.data ? (SYMBOL[state.data.currency] || '¥') : '¥',
         onRefresh: () => { load(true); scheduleHide() },
         onClose: () => { setStage(1); setSummary(null); clearHide() },
       })
