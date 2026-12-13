@@ -117,7 +117,12 @@ git clone https://github.com/MatsuriAzuma/MiniMax-Balance-Octo.git
 <tr>
 <td align="center"><code>alertBelow</code></td>
 <td align="center"><code>10</code></td>
-<td align="center">低于该余额时气泡附提醒</td>
+<td align="center">低于该余额时，Agent 工具输出末尾附提醒</td>
+</tr>
+<tr>
+<td align="center"><code>prices</code></td>
+<td align="center">内置 M4 / deepseek-flash</td>
+<td align="center">按百万 token 的单价表，键为模型名子串，可按需覆盖</td>
 </tr>
 </table>
 
@@ -228,6 +233,10 @@ git clone https://github.com/MatsuriAzuma/MiniMax-Balance-Octo.git
 <tr>
 <td align="center"><code>assets/sfx/</code></td>
 <td align="center">按下 / 松开音效</td>
+</tr>
+<tr>
+<td align="center"><code>assets/packs/</code></td>
+<td align="center">自定义皮肤包，每套一个子文件夹</td>
 </tr>
 <tr>
 <td align="center"><code>assets/LICENSE</code></td>
